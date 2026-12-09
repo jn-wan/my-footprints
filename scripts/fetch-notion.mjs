@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import heicConvert from 'heic-convert';
 import { feature } from 'topojson-client';
 import { geoContains, geoBounds, geoArea } from 'd3-geo';
 
@@ -82,14 +83,19 @@ async function savePhoto(url, base) {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const buf = Buffer.from(await res.arrayBuffer());
+    let buf = Buffer.from(await res.arrayBuffer());
+    // iPhone photos (HEIC) can't be read by sharp directly, so turn them into JPEG first.
+    const brand = buf.subarray(4, 12).toString('latin1');
+    if (/^ftyp(heic|heix|hevc|hevx|mif1|msf1)/.test(brand)) {
+      buf = Buffer.from(await heicConvert({ buffer: buf, format: 'JPEG', quality: 0.92 }));
+    }
     const img = sharp(buf).rotate();
     const big = await img.clone().resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
     await fs.writeFile(path.join(PHOTO_DIR, base + '.webp'), big.data);
     await img.clone().resize({ width: 800, withoutEnlargement: true }).webp({ quality: 78 }).toFile(path.join(PHOTO_DIR, base + '-sm.webp'));
     return { src: `/photos/${base}.webp`, thumb: `/photos/${base}-sm.webp`, w: big.info.width, h: big.info.height };
   } catch (err) {
-    console.warn(`  ! skipped a photo (${base}): ${err.message}. HEIC photos are not supported — please upload JPG or PNG.`);
+    console.warn(`  ! skipped a photo (${base}): ${err.message}`);
     return null;
   }
 }
@@ -166,6 +172,26 @@ function mainBounds(f) {
   return geoBounds({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: near.map((p) => p.geometry.coordinates) } });
 }
 
+// Find coordinates from the address (or name + city) when latitude/longitude are empty.
+// Uses OpenStreetMap's free Nominatim service, politely: one request per second, with a clear user agent.
+let lastLookup = 0;
+async function lookup(query) {
+  if (!query) return null;
+  const wait = lastLookup + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastLookup = Date.now();
+  try {
+    const res = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: query, format: 'jsonv2', limit: '1' }), {
+      headers: { 'User-Agent': 'my-footprints-site/1.0 (personal travel map; https://github.com/jn-wan/my-footprints)', 'Accept-Language': 'en' },
+    });
+    if (!res.ok) return null;
+    const [hit] = await res.json();
+    return hit ? { lat: Number(hit.lat), lon: Number(hit.lon) } : null;
+  } catch {
+    return null;
+  }
+}
+
 function slugify(s) {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }
@@ -218,6 +244,13 @@ async function main() {
         photos,
         html: await blocksToHtml(await childrenAll(row.id), key),
       });
+      const added = places[places.length - 1];
+      if (added.lat == null || added.lon == null) {
+        const where = [added.city, added.countryTyped].filter(Boolean).join(', ');
+        const found = (added.address && (await lookup(added.address))) || (await lookup([added.name, where].filter(Boolean).join(', ')));
+        if (found) { added.lat = found.lat; added.lon = found.lon; console.log(`  found the location of "${added.name}" from its address`); }
+        else console.warn(`  ! "${added.name}" has no latitude/longitude and its address could not be found, so it won't appear on the globe.`);
+      }
     }
   }
 
