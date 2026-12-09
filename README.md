@@ -2,38 +2,39 @@
 
 A hand-painted globe of the places I have lived in, eaten at, wandered through and fallen for — from London and beyond.
 
-- **Content:** a Notion database (「我的足跡地圖」). Only rows with 「公開」 ticked appear on the site.
-- **Globe & street map:** [MapLibre GL JS](https://maplibre.org/) with free tiles from [OpenFreeMap](https://openfreemap.org/), map data © OpenStreetMap contributors.
+- **Content:** a Notion database. Only entries marked as public appear on the site.
+- **Globe & street map:** [MapLibre GL JS](https://maplibre.org/) with free tiles from [OpenFreeMap](https://openfreemap.org/). Map data © OpenStreetMap contributors.
 - **Site:** [Astro](https://astro.build/), hosted on Vercel. It rebuilds once a day to pick up new Notion entries.
 
----
+## How it works
 
-## 給自己的使用說明
+`scripts/fetch-notion.mjs` runs before every build. It reads the Notion database, saves resized copies of the photos into `public/photos/` (Notion's own photo links expire after about an hour), works out each place's country from its coordinates, and writes `src/data/places.json`. The pages are then built as static HTML.
 
-### 平常怎麼更新內容
-1. 在 Notion「我的足跡地圖」新增一筆，填好欄位、上傳照片，勾選「公開」。
-2. 等網站每天自動更新一次，或打開你存成書籤的「立即更新」連結：
-   `https://<你的網址>/api/rebuild?key=<CRON_SECRET>`
-3. 大約 1–3 分鐘後重新整理網站就會看到。
+`/api/rebuild` triggers a fresh build through a Vercel deploy hook. Vercel's daily cron calls it, and it can also be opened by hand with the right key.
 
-### 欄位小提醒
-- **緯度／經度**：在 Google Maps 對地點按右鍵，第一個數字是緯度、第二個是經度。國家會依照座標自動判斷，不用擔心拼法。
-- **名稱、城市、簡介**：網站是英文的，建議用英文填寫。
-- **類型**：決定網站上的篩選按鈕（景點→Sights、餐廳→Restaurants、咖啡廳→Cafés…）。
-- **照片**：第一張是封面。請用 JPG 或 PNG，每張小於 5MB（Notion 免費方案的限制）。HEIC 格式的照片會被略過。
-- **頁面內文**：點開那一筆寫的內容，就是網站上的完整心得，可以有標題、清單、引言和照片。
+## Updating content
 
-### 要改網站上的固定文字
-網站標題、自我介紹等固定文字在 `src/data/site.json`。
+1. Add a place in Notion, fill in the fields, upload photos and tick **公開** (public).
+2. Wait for the daily rebuild, or open `/api/rebuild?key=<CRON_SECRET>`.
+3. The site updates in about 1–3 minutes.
 
-### Vercel 環境變數
-| 名稱 | 內容 |
+Tips:
+- **Latitude / longitude:** right-click a spot in Google Maps; the first number is latitude, the second is longitude.
+- **Type** drives the filter buttons (Sights, Restaurants, Cafés, Museums, Markets, Parks, Bars, Shows).
+- **Photos:** the first one is the cover. Use JPG or PNG under 5 MB; HEIC files are skipped.
+- **Page body:** whatever is written inside the Notion page becomes the full write-up on the place page.
+
+Fixed text such as the site title and the About section lives in `src/data/site.json`.
+
+## Environment variables (Vercel)
+
+| Name | What it is |
 | --- | --- |
-| `NOTION_TOKEN` | Notion 連接（My Footprints Website）的 API token |
-| `CRON_SECRET` | 自己取的一串長密碼，用在「立即更新」連結和每日自動更新 |
-| `DEPLOY_HOOK_URL` | Vercel → Settings → Git → Deploy Hooks 建立的網址 |
+| `NOTION_TOKEN` | API token of the Notion connection that can read the database |
+| `CRON_SECRET` | A long random string; protects `/api/rebuild` |
+| `DEPLOY_HOOK_URL` | Vercel → Settings → Git → Deploy Hooks |
 
----
+Optional: `NOTION_DATABASE_ID` to point at a different database.
 
 ## Development
 
@@ -42,5 +43,3 @@ npm install
 npm run dev     # without NOTION_TOKEN it uses scripts/sample-places.json
 npm run build
 ```
-
-`scripts/fetch-notion.mjs` runs before every build: it reads Notion, saves resized copies of the photos into `public/photos/` (Notion's own photo links expire after about an hour), and writes `src/data/places.json`.
