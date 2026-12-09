@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vercel/
+.astro/
+.env
+.env.*
+# generated from Notion at build time
+public/photos/
+public/countries.geojson
+src/data/places.json

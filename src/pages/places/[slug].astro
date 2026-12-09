@@ -1,0 +1,95 @@
+---
+import Base from '../../layouts/Base.astro';
+import site from '../../data/site.json';
+import data from '../../data/places.json';
+import { SLOT_COLORS, stars, formatDate } from '../../lib';
+
+export function getStaticPaths() {
+  return data.places.map((place) => ({ params: { slug: place.slug }, props: { place } }));
+}
+
+const { place } = Astro.props;
+const [cover, ...more] = place.photos;
+const mapsUrl = place.mapsUrl || (place.lat != null ? `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}` : '');
+const where = [place.city, place.country].filter(Boolean).join(' · ');
+---
+<Base title={place.name} description={place.intro || where} image={cover?.src}>
+  <header class="wrap site-header">
+    <a class="pill" href="/#globe-section"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Back to globe</a>
+    <a class="brand" href="/"><b>{site.title}</b></a>
+  </header>
+
+  <main class="wrap place">
+    {cover
+      ? <img class="cover" src={cover.src} width={cover.w} height={cover.h} alt={place.name} />
+      : <div class="cover slot" style={`background:${SLOT_COLORS[0]}`}>{place.type}</div>}
+
+    <div class="place-row">
+      <article>
+        <p class="type">{place.type}</p>
+        <h1>{place.name}</h1>
+        <p class="meta">{where} {place.rating > 0 && <span class="stars big">{stars(place.rating)}</span>}</p>
+        {place.intro && <p class="intro">{place.intro}</p>}
+        {place.html && <div class="body" set:html={place.html} />}
+
+        {more.length > 0 && (
+          <>
+            <p class="hand more-title">More photos</p>
+            <div class="gallery">
+              {more.map((p) => (
+                <a href={p.src} target="_blank" rel="noopener"><img src={p.thumb} width="800" height={Math.round(800 * p.h / p.w)} alt={place.name} loading="lazy" /></a>
+              ))}
+            </div>
+          </>
+        )}
+      </article>
+
+      <aside class="details">
+        <p class="hand details-title">The details</p>
+        <dl>
+          {place.date && <><dt>DATE</dt><dd>{formatDate(place.date)}</dd></>}
+          {place.address && <><dt>ADDRESS</dt><dd>{place.address}</dd></>}
+          <dt>TYPE</dt><dd>{place.type}</dd>
+          {place.rating > 0 && <><dt>RATING</dt><dd><span class="stars big">{stars(place.rating)}</span></dd></>}
+        </dl>
+        {mapsUrl && (
+          <a class="maps" href={mapsUrl} target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+            Open in Google Maps
+          </a>
+        )}
+      </aside>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .place { padding-bottom: 80px; }
+  .cover { width: 100%; aspect-ratio: 21 / 9; border-radius: 28px; object-fit: cover; font-size: 16px; }
+  .place-row { display: flex; flex-wrap: wrap; gap: 48px; margin-top: 40px; align-items: flex-start; }
+  article { flex: 999 1 560px; min-width: 0; }
+  .type { margin: 0; font-family: var(--display); font-style: italic; font-size: 26px; color: var(--leaf); }
+  h1 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(36px, 5vw, 56px); line-height: 1.15; }
+  .meta { margin: 0 0 28px; font-size: 16px; color: var(--ink-soft); }
+  .stars.big { letter-spacing: 3px; margin-left: 10px; font-size: 16px; }
+  dd .stars.big { margin-left: 0; }
+  .intro { margin: 0 0 32px; font-size: 20px; line-height: 1.7; font-family: var(--serif); }
+  .body { font-size: 17px; line-height: 1.9; color: #3B3F28; }
+  .body :global(h2), .body :global(h3) { font-family: var(--serif); line-height: 1.3; margin: 36px 0 12px; }
+  .body :global(blockquote) { margin: 24px 0; padding: 4px 0 4px 20px; border-left: 3px solid var(--tangerine); font-family: var(--serif); }
+  .body :global(figure) { margin: 28px 0; }
+  .body :global(figure img) { border-radius: 18px; }
+  .body :global(figcaption) { font-size: 14px; color: var(--leaf); margin-top: 8px; }
+  .more-title { margin: 40px 0 14px; font-size: 22px; color: var(--tangerine); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; }
+  .details { flex: 1 1 300px; min-width: 0; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 24px; padding: 26px; position: sticky; top: 24px; }
+  .details-title { margin: 0 0 18px; font-size: 22px; color: var(--leaf); }
+  dl { margin: 0; display: grid; gap: 4px 0; font-size: 15px; line-height: 1.6; }
+  dt { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--leaf); margin-top: 12px; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 0; }
+  .maps { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 999px; background: var(--ink); color: var(--cream); text-decoration: none; font-size: 15px; font-weight: 500; }
+  .maps:hover { background: var(--tangerine); color: #fff; }
+  @media (max-width: 900px) { .details { position: static; } }
+</style>

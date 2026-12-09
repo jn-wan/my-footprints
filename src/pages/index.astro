@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import data from '../data/places.json';
+import { FILTERS, SLOT_COLORS, chipStyle, stars } from '../lib';
+
+const places = data.places;
+const lately = places.slice(0, 6);
+const globeData = places
+  .filter((p) => p.lat != null && p.lon != null)
+  .map((p) => ({ id: p.id, slug: p.slug, name: p.name, city: p.city, country: p.country, cid: p.countryId, type: p.type, rating: p.rating, intro: p.intro, lat: p.lat, lon: p.lon, thumb: p.photos[0]?.thumb || '' }));
+const present = new Set(places.map((p) => p.type));
+const filters = FILTERS.filter(([key]) => key === 'All' || present.has(key) || ['Sight', 'Restaurant', 'Café'].includes(key));
+---
+<Base>
+  <header class="wrap site-header">
+    <a class="brand" href="/"><b>{site.title}</b><i>{site.tagline}</i></a>
+    <nav aria-label="Sections">
+      <a class="pill" href="#globe-section">Globe</a>
+      <a class="pill" href="#lately">Lately</a>
+      <a class="pill" href="#about">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="globe-section" class="wrap hero">
+      <h1>{site.headline} <span>{site.headlineAccent}</span></h1>
+      <p class="lede">{site.intro}</p>
+
+      <div class="filters" role="group" aria-label="Filter places by type">
+        {filters.map(([key, label], i) => (
+          <button type="button" class="pill" data-filter={key} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>
+        ))}
+      </div>
+
+      <div class="hero-row">
+        <div class="globe-col">
+          <div class="globe-frame" id="globe-frame">
+            <div id="globe" class="globe" role="application" aria-label="Interactive globe. Drag to spin, scroll to zoom, click a country to explore."></div>
+            <div class="globe-shade" aria-hidden="true"></div>
+            <svg class="stand" viewBox="0 0 600 700" aria-hidden="true">
+              <ellipse cx="300" cy="684" rx="160" ry="9" fill="#2E3118" opacity="0.12"></ellipse>
+              <path d="M277 37 A264 264 0 1 1 277 563" fill="none" stroke="#2E3118" stroke-width="20" stroke-linecap="round"></path>
+              <path d="M277 37 A264 264 0 1 1 277 563" fill="none" stroke="#EFB43C" stroke-width="15" stroke-linecap="round"></path>
+              <path d="M277 37 A264 264 0 1 1 277 563" fill="none" stroke="#2E3118" stroke-width="7" stroke-dasharray="2 9" opacity="0.85"></path>
+              <rect x="287" y="560" width="26" height="66" rx="4" fill="#EFB43C" stroke="#2E3118" stroke-width="2.5"></rect>
+              <path d="M170 652 C170 618, 430 618, 430 652 C430 690, 170 690, 170 652 Z" fill="#B5482A" stroke="#2E3118" stroke-width="2.5"></path>
+              <path d="M196 648 C210 630, 390 630, 404 648" fill="none" stroke="#2E3118" stroke-width="2" opacity="0.6"></path>
+            </svg>
+            <div class="globe-controls">
+              <button type="button" class="round" id="zoom-in" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+              <button type="button" class="round" id="zoom-out" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+              <button type="button" class="round" id="zoom-reset" aria-label="Back to the whole globe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"></path></svg></button>
+            </div>
+          </div>
+          <p class="hint hand">drag to spin · scroll to zoom · click a country</p>
+        </div>
+
+        <aside class="panel" id="panel" aria-live="polite">
+          <div id="panel-home">
+            <p class="hand kicker">Where have I been?</p>
+            <h2>Give it a spin</h2>
+            <p class="muted">Drag the globe, scroll to zoom, and click a country to see the places I have been.</p>
+            <p class="label">COUNTRIES VISITED</p>
+            <div id="country-list" class="country-list"></div>
+            <p id="country-empty" class="muted" hidden>Nothing in this category yet.</p>
+          </div>
+          <div id="panel-country" hidden>
+            <button type="button" class="pill back" id="panel-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Back to globe</button>
+            <p class="eyebrow">Footprints in</p>
+            <h2 id="country-name" class="country-name"></h2>
+            <p id="country-count" class="muted"></p>
+            <div id="place-list" class="place-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="lately" class="lately">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Lately <span>fresh footprints</span></h2>
+          <span class="note">Newest first</span>
+        </div>
+        <div class="card-grid">
+          {lately.map((p, i) => (
+            <a class="card-link" href={`/places/${p.slug}/`}>
+              <article class="card lift">
+                <div class="card-img slot" style={`background:${SLOT_COLORS[i % SLOT_COLORS.length]}`}>
+                  {p.photos[0] ? <img class="photo" src={p.photos[0].thumb} alt={p.name} loading="lazy" width="800" height="600" /> : <span>{p.type}</span>}
+                </div>
+                <div class="card-body">
+                  <span class="chip" style={chipStyle(p.type)}>{p.type}</span>
+                  <h3>{p.name}</h3>
+                  <p class="where">{[p.city, p.country].filter(Boolean).join(' · ')}</p>
+                  {p.intro && <p class="intro">{p.intro}</p>}
+                </div>
+              </article>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="wrap about">
+      {site.aboutPhoto
+        ? <img class="about-photo" src={site.aboutPhoto} alt="Portrait" />
+        : <div class="about-photo slot" style="background:#6777B6;color:#F7F3E3">Photo coming soon</div>}
+      <div>
+        <p class="hand kicker">{site.aboutKicker}</p>
+        <h2>{site.aboutTitle}</h2>
+        <p class="about-text">{site.aboutText}</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="application/json" id="places-data" set:html={JSON.stringify(globeData).replace(/</g, '\\u003c')}></script>
+</Base>
+
+<script>
+  import { initGlobe } from '../scripts/globe';
+  initGlobe();
+</script>
+
+<style>
+  .hero { padding-bottom: 56px; }
+  h1 { margin: 8px 0 8px; font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 5vw, 60px); line-height: 1.15; letter-spacing: -0.01em; }
+  h1 span { font-family: var(--display); font-style: italic; font-weight: 400; color: var(--tangerine); }
+  .lede { margin: 0 0 24px; font-size: 17px; line-height: 1.7; max-width: 620px; color: var(--ink-soft); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .hero-row { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+  .globe-col { flex: 999 1 620px; min-width: 0; }
+  .globe-frame { position: relative; width: 100%; max-width: 780px; margin: 0 auto; aspect-ratio: 600 / 700; }
+  .globe { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1 / 1; border-radius: 24px; overflow: hidden; transition: box-shadow .4s, background .4s; }
+  .globe-frame.flat .globe { box-shadow: 0 0 0 1.5px var(--ink); background: #EFE9D2; }
+  .globe-shade { position: absolute; left: 10%; top: 8.571%; width: 80%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; transition: opacity .4s;
+    background: radial-gradient(circle at 35% 32%, rgba(255,255,255,.22), rgba(255,255,255,0) 45%), radial-gradient(circle, rgba(46,49,24,0) 70%, rgba(46,49,24,.22) 100%);
+    mix-blend-mode: multiply; }
+  .stand { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .4s; }
+  .globe-frame.flat .stand, .globe-frame.flat .globe-shade { opacity: 0; }
+  .globe-controls { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .round:hover { background: var(--ink); color: var(--cream); }
+  .globe-frame.flat .globe-controls { right: 12px; top: 12px; }
+  .hint { margin: 6px 0 0; text-align: center; font-size: 19px; color: var(--leaf); }
+
+  .panel { flex: 1 1 320px; min-width: 0; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 24px; padding: 28px; }
+  .panel h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 30px; line-height: 1.25; }
+  .kicker { margin: 0 0 6px; font-size: 20px; color: var(--tangerine); }
+  .muted { margin: 0 0 22px; font-size: 15px; line-height: 1.75; color: var(--ink-soft); }
+  .label { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--leaf); }
+  .back { margin-bottom: 20px; font-size: 14px; }
+  .eyebrow { margin: 0; font-family: var(--display); font-style: italic; font-size: 22px; color: var(--leaf); }
+  .panel .country-name { font-size: 38px; margin-bottom: 6px; }
+  .place-list, .country-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .lately { background: var(--ink); color: var(--cream); padding-block: 72px; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 32px; }
+  .section-head h2 { margin: 0; font-family: var(--serif); font-size: 36px; }
+  .section-head h2 span { font-family: var(--display); font-style: italic; font-weight: 400; color: #EFB43C; }
+  .note { font-size: 14px; color: #CBD183; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+  .card { background: var(--paper); color: var(--ink); border-radius: 20px; overflow: hidden; height: 100%; }
+  .card-img { aspect-ratio: 4 / 3; }
+  .card-body { padding: 18px 20px 22px; }
+  .card-body h3 { font-size: 18px; margin: 10px 0 2px; }
+  .where { font-size: 13px; color: var(--leaf); margin: 0 0 8px; }
+  .intro { font-size: 14px; line-height: 1.6; color: var(--ink-soft); margin: 0; }
+
+  .about { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding-block: 80px; }
+  .about > div { flex: 999 1 420px; min-width: 0; }
+  .about-photo { flex: 1 1 280px; max-width: 380px; aspect-ratio: 4 / 5; border-radius: 200px 200px 24px 24px; object-fit: cover; }
+  .about h2 { margin: 0 0 16px; font-family: var(--serif); font-size: 36px; }
+  .about .kicker { font-size: 22px; }
+  .about-text { margin: 0; font-size: 17px; line-height: 1.8; color: var(--ink-soft); white-space: pre-line; }
+</style>

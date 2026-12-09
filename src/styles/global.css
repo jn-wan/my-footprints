@@ -1,0 +1,70 @@
+:root {
+  --cream: #EFE9D2;
+  --paper: #F7F3E3;
+  --ink: #2E3118;
+  --ink-soft: #4A4E33;
+  --leaf: #60693A;
+  --tangerine: #C46428;
+  --glory: #5167A2;
+  --gold: #B28622;
+  --serif: 'Noto Serif TC', Georgia, serif;
+  --display: 'Instrument Serif', 'Noto Serif TC', Georgia, serif;
+  --hand: 'Patrick Hand', cursive;
+  --sans: 'Noto Sans TC', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: #3F5187; }
+a:hover { color: var(--ink); }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-inline: 32px; }
+@media (max-width: 600px) { .wrap { padding-inline: 18px; } }
+
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink);
+  background: transparent; color: var(--ink); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.pill:hover, .pill[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+.pill:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--glory); outline-offset: 2px; }
+
+.site-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding-block: 28px; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; color: var(--ink); text-decoration: none; }
+.brand b { font-family: var(--serif); font-size: 22px; }
+.brand i { font-family: var(--display); font-size: 20px; color: var(--leaf); }
+.site-header nav { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.stars { color: var(--gold); letter-spacing: 2px; font-size: 14px; }
+.hand { font-family: var(--hand); }
+
+.card-link { text-decoration: none; color: inherit; display: block; }
+.lift { transition: transform .2s, box-shadow .2s; }
+.card-link:hover .lift { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(46, 49, 24, .12); }
+
+.slot { display: flex; align-items: center; justify-content: center; color: var(--ink); font-size: 14px; }
+.photo { width: 100%; height: 100%; object-fit: cover; }
+
+.site-footer { border-top: 1.5px solid var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 24px 40px; font-size: 14px; color: var(--ink-soft); }
+.site-footer i { font-family: var(--display); font-size: 18px; }
+
+.banner { background: #F6E3A6; color: #5E4A0F; text-align: center; font-size: 14px; padding: 10px 16px; }
+
+/* side panel items (built by the globe script) */
+.country-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 18px; border-radius: 16px; border: 1.5px solid var(--ink); background: var(--cream); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; text-align: left; }
+.country-btn:hover { background: var(--ink); color: var(--cream); }
+.country-btn-name { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.country-btn-count { font-size: 14px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; }
+.place-card { display: flex; gap: 12px; align-items: stretch; background: var(--cream); border-radius: 16px; border: 1.5px solid rgba(46, 49, 24, .25); color: var(--ink); text-decoration: none; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.place-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(46, 49, 24, .12); color: var(--ink); }
+.place-card.is-hi { border: 2.5px solid var(--tangerine); }
+.place-card-img { width: 92px; flex: none; object-fit: cover; }
+.place-card-body { padding: 14px 16px; min-width: 0; flex: 1; }
+.place-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.place-card-name { font-weight: 700; font-size: 17px; margin-bottom: 2px; }
+.place-card-city { font-size: 13px; color: var(--leaf); margin-bottom: 6px; }
+.place-card-intro { font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.maplibregl-ctrl-attrib { font-family: var(--sans); font-size: 11px; }

@@ -1,0 +1,24 @@
+{
+  "name": "my-footprints",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "fetch": "node scripts/fetch-notion.mjs",
+    "dev": "node scripts/fetch-notion.mjs && astro dev",
+    "build": "node scripts/fetch-notion.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/vercel": "^12.0.0",
+    "astro": "^7.4.14",
+    "d3-geo": "^3.1.2",
+    "maplibre-gl": "^5.24.1",
+    "sharp": "^0.35.6",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
