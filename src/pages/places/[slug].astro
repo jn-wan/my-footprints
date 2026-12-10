@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import site from '../../data/site.json';
 import data from '../../data/places.json';
-import { SLOT_COLORS, stars, formatDate } from '../../lib';
+import { SLOT_COLORS, stars } from '../../lib';
 
 export function getStaticPaths() {
   return data.places.map((place) => ({ params: { slug: place.slug }, props: { place } }));
@@ -47,7 +47,6 @@ const where = [place.city, place.country].filter(Boolean).join(' · ');
       <aside class="details">
         <p class="hand details-title">The details</p>
         <dl>
-          {place.date && <><dt>DATE</dt><dd>{formatDate(place.date)}</dd></>}
           {place.address && <><dt>ADDRESS</dt><dd>{place.address}</dd></>}
           <dt>TYPE</dt><dd>{place.type}</dd>
           {place.rating > 0 && <><dt>RATING</dt><dd><span class="stars big">{stars(place.rating)}</span></dd></>}
