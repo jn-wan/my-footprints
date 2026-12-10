@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
 import data from '../data/places.json';
+import about from '../data/about.json';
 import { FILTERS, SLOT_COLORS, chipStyle, stars } from '../lib';
 
 const places = data.places;
@@ -103,13 +104,13 @@ const filters = FILTERS.filter(([key]) => key === 'All' || present.has(key) || [
     </section>
 
     <section id="about" class="wrap about">
-      {site.aboutPhoto
-        ? <img class="about-photo" src={site.aboutPhoto} alt="Portrait" />
+      {about.photo
+        ? <img class="about-photo" src={about.photo.src} width={about.photo.w} height={about.photo.h} alt="Portrait" />
         : <div class="about-photo slot" style="background:#6777B6;color:#F7F3E3">Photo coming soon</div>}
       <div>
         <p class="hand kicker">{site.aboutKicker}</p>
         <h2>{site.aboutTitle}</h2>
-        <p class="about-text">{site.aboutText}</p>
+        {about.html ? <div class="about-text" set:html={about.html} /> : <p class="about-text">{site.aboutText}</p>}
       </div>
     </section>
   </main>
@@ -172,5 +173,8 @@ const filters = FILTERS.filter(([key]) => key === 'All' || present.has(key) || [
   .about-photo { flex: 1 1 280px; max-width: 380px; aspect-ratio: 4 / 5; border-radius: 200px 200px 24px 24px; object-fit: cover; }
   .about h2 { margin: 0 0 16px; font-family: var(--serif); font-size: 36px; }
   .about .kicker { font-size: 22px; }
-  .about-text { margin: 0; font-size: 17px; line-height: 1.8; color: var(--ink-soft); white-space: pre-line; }
+  .about-text { margin: 0; font-size: 17px; line-height: 1.8; color: var(--ink-soft); }
+  .about-text :global(p) { margin: 0 0 14px; }
+  .about-text :global(figure) { margin: 20px 0; }
+  .about-text :global(img) { border-radius: 16px; }
 </style>

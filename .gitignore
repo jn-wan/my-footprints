@@ -8,3 +8,4 @@ dist/
 public/photos/
 public/countries.geojson
 src/data/places.json
+src/data/about.json

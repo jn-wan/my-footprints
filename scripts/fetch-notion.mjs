@@ -17,6 +17,7 @@ const require = (await import('node:module')).createRequire(import.meta.url);
 
 const TOKEN = process.env.NOTION_TOKEN;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID || 'c1e10d11f3084258a09217c78068e625';
+const ABOUT_PAGE_ID = process.env.NOTION_ABOUT_PAGE_ID || '43266df8b9d581d1b379ec27f8ce25c6';
 const NOTION_VERSION = '2025-09-03';
 const PHOTO_DIR = path.join(root, 'public', 'photos');
 
@@ -228,6 +229,41 @@ function fixGeometry(g) {
   return { type: 'MultiPolygon', coordinates: g.coordinates.map((poly) => poly.map(fixRing)) };
 }
 
+// Read coordinates out of a Google Maps link (short share links are followed to the full address).
+function coordsInUrl(u) {
+  const t = decodeURIComponent(decodeURIComponent(u));
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/[?&](?:q|query|ll|center|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  return m ? { lat: Number(m[1]), lon: Number(m[2]) } : null;
+}
+function placeNameInUrl(u) {
+  const m = decodeURIComponent(u).match(/\/maps\/place\/([^/@?]+)/);
+  return m ? m[1].replace(/\+/g, ' ') : '';
+}
+async function coordsFromMapsLink(link) {
+  if (!link) return { coords: null, name: '' };
+  let url = link, name = '';
+  for (let hop = 0; hop < 8; hop++) {
+    const found = coordsInUrl(url);
+    name = name || placeNameInUrl(url);
+    if (found) return { coords: found, name };
+    try {
+      const res = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (my-footprints site builder)' } });
+      const next = res.headers.get('location');
+      if (!next) {
+        // some pages put the full link in the HTML instead of redirecting
+        const html = res.status < 400 ? await res.text() : '';
+        const inPage = html.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s<>]+/);
+        if (inPage && inPage[0] !== url) { url = inPage[0].replace(/&amp;/g, '&'); continue; }
+        break;
+      }
+      url = new URL(next, url).href;
+    } catch {
+      break;
+    }
+  }
+  return { coords: coordsInUrl(url), name: name || placeNameInUrl(url) };
+}
+
 function slugify(s) {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }
@@ -282,13 +318,32 @@ async function main() {
       });
       const added = places[places.length - 1];
       if (added.lat == null || added.lon == null) {
+        // 1) the Google Maps link, 2) the address, 3) the place name + city
+        const fromLink = await coordsFromMapsLink(added.mapsUrl);
         const where = [added.city, added.countryTyped].filter(Boolean).join(', ');
-        const found = (added.address && (await lookup(added.address))) || (await lookup([added.name, where].filter(Boolean).join(', ')));
-        if (found) { added.lat = found.lat; added.lon = found.lon; console.log(`  found the location of "${added.name}" from its address`); }
-        else console.warn(`  ! "${added.name}" has no latitude/longitude and its address could not be found, so it won't appear on the globe.`);
+        const found = fromLink.coords
+          || (added.address && (await lookup(added.address)))
+          || (fromLink.name && (await lookup([fromLink.name, where].filter(Boolean).join(', '))))
+          || (await lookup([added.name, where].filter(Boolean).join(', ')));
+        if (found) { added.lat = found.lat; added.lon = found.lon; console.log(`  located "${added.name}"${fromLink.coords ? ' from its Google Maps link' : ''}`); }
+        else console.warn(`  ! could not find where "${added.name}" is, so it won't appear on the globe. Check its Google Maps link.`);
       }
     }
   }
+
+  // About section, from the "About me" Notion page
+  const about = { html: '', photo: null };
+  if (TOKEN) {
+    try {
+      const blocks = await childrenAll(ABOUT_PAGE_ID);
+      const firstImage = blocks.find((b) => b.type === 'image');
+      if (firstImage) about.photo = await savePhoto(fileUrl(firstImage.image), 'about');
+      about.html = await blocksToHtml(blocks.filter((b) => b !== firstImage), 'about');
+    } catch (err) {
+      console.warn('  ! could not read the "About me" page — is My Footprints Website added to it under ⋯ → Connections?');
+    }
+  }
+  await fs.writeFile(path.join(root, 'src', 'data', 'about.json'), JSON.stringify(about));
 
   // country for each place, from its coordinates
   const used = new Set();
