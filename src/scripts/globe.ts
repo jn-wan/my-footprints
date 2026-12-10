@@ -100,7 +100,7 @@ export function initGlobe() {
     map.addSource('countries', { type: 'geojson', data: geo });
     map.addLayer({ id: 'paint-countries', type: 'fill', source: 'countries', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': countryOpacity() as any } }, firstLabel);
     map.addLayer({ id: 'paint-outline', type: 'line', source: 'countries', paint: { 'line-color': '#2E3118', 'line-width': 0.7, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.45, 3.5, 0.45, 5, 0] } }, firstLabel);
-    map.addLayer({ id: 'paint-selected', type: 'line', source: 'countries', filter: ['==', ['get', 'cid'], ''], paint: { 'line-color': '#2E3118', 'line-width': 2.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 0, 1, 4.5, 1, 6, 0] } }, firstLabel);
+    map.addLayer({ id: 'paint-selected', type: 'line', source: 'countries', filter: ['==', ['get', 'cid'], '__none__'], paint: { 'line-color': '#2E3118', 'line-width': 2.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 0, 1, 4.5, 1, 6, 0] } }, firstLabel);
 
     map.addSource('places', { type: 'geojson', data: toGeo(), cluster: true, clusterRadius: 38, clusterMaxZoom: 16 });
     map.addLayer({ id: 'clusters', type: 'circle', source: 'places', filter: ['has', 'point_count'], paint: { 'circle-color': '#C46428', 'circle-radius': 15, 'circle-stroke-color': '#F7F3E3', 'circle-stroke-width': 3 } });
@@ -111,18 +111,18 @@ export function initGlobe() {
   });
 
   // ---------- keep the globe sitting in its stand ----------
-  const syncMode = () => {
-    const c = map.getCenter();
-    const base = zoomFor(c.lat);
-    if (Math.abs(map.getMinZoom() - base) > 0.01) map.setMinZoom(base);
-    frame.classList.toggle('flat', map.getZoom() > base + 0.35);
-  };
+  // MapLibre already keeps the globe the same size while it is dragged, so only the
+  // smallest zoom (the "whole globe in the stand" size) is set here, never during a drag.
+  const fitStand = () => map.setMinZoom(zoomFor(0));
+  const syncMode = () => frame.classList.toggle('flat', map.getZoom() > zoomFor(map.getCenter().lat) + 0.35);
   map.on('move', syncMode);
-  map.on('drag', () => {
-    const base = zoomFor(map.getCenter().lat);
-    if (map.getZoom() < base + 0.35) map.setZoom(base);
-  });
-  new ResizeObserver(() => { map.resize(); if (!frame.classList.contains('flat')) map.setZoom(zoomFor(map.getCenter().lat)); syncMode(); }).observe(frame);
+  map.once('load', fitStand);
+  new ResizeObserver(() => {
+    map.resize();
+    fitStand();
+    if (!frame.classList.contains('flat')) map.setZoom(zoomFor(map.getCenter().lat));
+    syncMode();
+  }).observe(frame);
 
   // gentle spin while nobody is touching it
   const pause = () => { state.idleUntil = performance.now() + 4000; };
@@ -191,9 +191,8 @@ export function initGlobe() {
     highlight(null);
     if (map.getLayer('paint-countries')) {
       map.setPaintProperty('paint-countries', 'fill-opacity', countryOpacity() as any);
-      map.setFilter('paint-selected', ['==', ['get', 'cid'], '']);
+      map.setFilter('paint-selected', ['==', ['get', 'cid'], '__none__']);
     }
-    map.setMinZoom(0);
     map.flyTo({ center: [map.getCenter().lng, HOME_LAT], zoom: zoomFor(HOME_LAT), duration: reduceMotion ? 0 : 1400 });
     renderPanel();
   }

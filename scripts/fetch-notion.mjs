@@ -192,6 +192,42 @@ async function lookup(query) {
   }
 }
 
+// The map draws shapes on a flat grid, so rings that cross the 180° line (Russia, Fiji)
+// or wrap around a pole (Antarctica) need fixing, or they smear a band around the globe.
+function fixRing(ring) {
+  const jumps = [];
+  for (let i = 1; i < ring.length; i++) if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) jumps.push(i);
+  if (!jumps.length) return ring;
+  if (jumps.length % 2 === 1) {
+    // goes around a pole: close it along the pole
+    const pole = ring.reduce((t, p) => t + p[1], 0) / ring.length < 0 ? -90 : 90;
+    const out = [];
+    for (let i = 0; i < ring.length; i++) {
+      if (jumps.includes(i)) {
+        const a = ring[i - 1], b = ring[i];
+        const ea = a[0] > 0 ? 180 : -180, eb = -ea;
+        out.push([ea, a[1]], [ea, pole], [eb, pole], [eb, b[1]]);
+      }
+      out.push(ring[i]);
+    }
+    return out;
+  }
+  // crosses the 180° line: keep longitudes continuous instead of jumping
+  let shift = 0;
+  return ring.map((p, i) => {
+    if (i > 0) {
+      const d = p[0] - ring[i - 1][0];
+      if (d > 180) shift -= 360;
+      else if (d < -180) shift += 360;
+    }
+    return [p[0] + shift, p[1]];
+  });
+}
+function fixGeometry(g) {
+  if (g.type === 'Polygon') return { type: 'Polygon', coordinates: g.coordinates.map(fixRing) };
+  return { type: 'MultiPolygon', coordinates: g.coordinates.map((poly) => poly.map(fixRing)) };
+}
+
 function slugify(s) {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }
@@ -275,8 +311,8 @@ async function main() {
     features: countries.simple.map((f) => ({
       type: 'Feature',
       id: Number(f.id) || undefined,
-      properties: { name: f.properties.name, cid: f.id || '', c: colorFor(f.id, f.properties.name), v: visited.has(f.id) ? 1 : 0, bbox: mainBounds(f).flat().map((n) => Math.round(n * 100) / 100) },
-      geometry: f.geometry,
+      properties: { name: f.properties.name, cid: f.id || f.properties.name, c: colorFor(f.id, f.properties.name), v: visited.has(f.id) ? 1 : 0, bbox: mainBounds(f).flat().map((n) => Math.round(n * 100) / 100) },
+      geometry: fixGeometry(f.geometry),
     })),
   };
   await fs.writeFile(path.join(root, 'public', 'countries.geojson'), JSON.stringify(geo));
