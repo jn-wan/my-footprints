@@ -58,13 +58,13 @@ img { max-width: 100%; height: auto; display: block; }
 .country-btn-name { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .country-btn-count { font-size: 14px; }
 .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; }
-.place-card { display: flex; gap: 12px; align-items: stretch; background: var(--cream); border-radius: 16px; border: 1.5px solid rgba(46, 49, 24, .25); color: var(--ink); text-decoration: none; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.place-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: var(--cream); border-radius: 16px; border: 1.5px solid rgba(46, 49, 24, .25); color: var(--ink); text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .place-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(46, 49, 24, .12); color: var(--ink); }
-.place-card.is-hi { border: 2.5px solid var(--tangerine); }
-.place-card-img { width: 92px; flex: none; object-fit: cover; }
-.place-card-body { padding: 14px 16px; min-width: 0; flex: 1; }
-.place-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.place-card-name { font-weight: 700; font-size: 17px; margin-bottom: 2px; }
-.place-card-city { font-size: 13px; color: var(--leaf); margin-bottom: 6px; }
-.place-card-intro { font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.place-card.is-hi { border: 2.5px solid var(--tangerine); padding: 15px; }
+.place-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.place-card-body { min-width: 0; flex: 1; }
+.place-card-name { font-weight: 700; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.place-card-meta { font-size: 13px; color: var(--leaf); margin-top: 2px; }
+.place-card-stars { font-size: 13px; letter-spacing: 1px; margin-top: 4px; }
+.place-card-intro { font-size: 14px; line-height: 1.55; color: var(--ink-soft); margin-top: 6px; }
 .maplibregl-ctrl-attrib { font-family: var(--sans); font-size: 11px; }

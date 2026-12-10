@@ -1,5 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { iconSvg } from '../icons';
 
 // Free street map tiles from OpenFreeMap (no key, no limits). Colours are repainted below.
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
@@ -263,23 +264,17 @@ export function initGlobe() {
     for (const p of inCountry) {
       const a = make('a', 'place-card' + (state.hi === p.id ? ' is-hi' : ''));
       a.href = `/places/${p.slug}/`;
-      const top = make('div', 'place-card-top');
-      const chip = make('span', 'chip', p.type);
       const [bg, fg] = TYPE_COLORS[p.type] || TYPE_COLORS.Other;
-      chip.style.background = bg;
-      chip.style.color = fg;
-      top.append(chip, make('span', 'stars', p.rating ? '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating) : ''));
+      const icon = make('span', 'place-icon');
+      icon.style.background = bg;
+      icon.style.color = fg;
+      icon.title = p.type;
+      icon.append(iconSvg(p.type));
       const body = make('div', 'place-card-body');
-      body.append(top, make('div', 'place-card-name', p.name), make('div', 'place-card-city', p.city));
+      body.append(make('div', 'place-card-name', p.name), make('div', 'place-card-meta', [p.type, p.city].filter(Boolean).join(' · ')));
+      if (p.rating) body.append(make('div', 'stars place-card-stars', '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating)));
       if (p.intro) body.append(make('div', 'place-card-intro', p.intro));
-      if (p.thumb) {
-        const img = make('img', 'place-card-img');
-        img.src = p.thumb;
-        img.alt = '';
-        img.loading = 'lazy';
-        a.append(img);
-      }
-      a.append(body);
+      a.append(icon, body);
       a.addEventListener('mouseenter', () => { if (state.hi !== p.id && map.getLayer('pins')) map.setPaintProperty('pins', 'circle-radius', pinRadius(p.id) as any); });
       a.addEventListener('mouseleave', () => { if (map.getLayer('pins')) map.setPaintProperty('pins', 'circle-radius', pinRadius(state.hi) as any); });
       box.append(a);
