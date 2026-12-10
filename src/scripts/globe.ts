@@ -257,11 +257,27 @@ export function initGlobe() {
     const inCountry = list.filter((p) => p.cid === state.sel);
     document.getElementById('country-name')!.textContent = c?.name || '';
     document.getElementById('country-count')!.textContent = inCountry.length
-      ? `${inCountry.length} ${inCountry.length === 1 ? 'place' : 'places'}${state.filter === 'All' ? '' : ' · ' + state.filter}`
+      ? `${inCountry.length} ${inCountry.length === 1 ? 'place' : 'places'} in ${new Set(inCountry.map((p) => p.city || 'Elsewhere')).size === 1 ? '1 city' : new Set(inCountry.map((p) => p.city || 'Elsewhere')).size + ' cities'}${state.filter === 'All' ? '' : ' · ' + state.filter}`
       : 'No footprints here yet.';
     const box = document.getElementById('place-list')!;
     box.replaceChildren();
+    // group by city, biggest city first
+    const byCity = new Map<string, Place[]>();
     for (const p of inCountry) {
+      const key = p.city || 'Elsewhere';
+      byCity.set(key, [...(byCity.get(key) || []), p]);
+    }
+    const cities = [...byCity].sort((x, y) => y[1].length - x[1].length);
+    for (const [city, group] of cities) {
+      const head = make('div', 'city-head');
+      head.append(make('h3', 'city-name', city), make('span', 'city-count', `${group.length} ${group.length === 1 ? 'place' : 'places'}`));
+      box.append(head);
+      for (const p of group) box.append(placeCard(p));
+    }
+  }
+
+  function placeCard(p: Place) {
+    {
       const a = make('a', 'place-card' + (state.hi === p.id ? ' is-hi' : ''));
       a.href = `/places/${p.slug}/`;
       const [bg, fg] = TYPE_COLORS[p.type] || TYPE_COLORS.Other;
@@ -271,13 +287,13 @@ export function initGlobe() {
       icon.title = p.type;
       icon.append(iconSvg(p.type));
       const body = make('div', 'place-card-body');
-      body.append(make('div', 'place-card-name', p.name), make('div', 'place-card-meta', [p.type, p.city].filter(Boolean).join(' · ')));
+      body.append(make('div', 'place-card-name', p.name), make('div', 'place-card-meta', p.type));
       if (p.rating) body.append(make('div', 'stars place-card-stars', '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating)));
       if (p.intro) body.append(make('div', 'place-card-intro', p.intro));
       a.append(icon, body);
       a.addEventListener('mouseenter', () => { if (state.hi !== p.id && map.getLayer('pins')) map.setPaintProperty('pins', 'circle-radius', pinRadius(p.id) as any); });
       a.addEventListener('mouseleave', () => { if (map.getLayer('pins')) map.setPaintProperty('pins', 'circle-radius', pinRadius(state.hi) as any); });
-      box.append(a);
+      return a;
     }
   }
 
